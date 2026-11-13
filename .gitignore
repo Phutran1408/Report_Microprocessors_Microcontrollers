@@ -64,5 +64,15 @@ vcpkg_installed/
 *.dwo
 
 # test output & cache
+
+#Build-generated files
+Debug/
+Release/
+*.o
+*.d
+*.elf
+*.map
+*.su
+.metadata/
 Testing/
 .cache/
