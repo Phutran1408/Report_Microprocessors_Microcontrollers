@@ -10,30 +10,30 @@
 
 void traffic_set(uint8_t road, uint8_t color) {
     GPIO_PinState pinA_state = GPIO_PIN_RESET;
-    GPIO_PinState pinB_state = GPIO_PIN_SET; // Mặc định mức an toàn là OFF (01)
+    GPIO_PinState pinB_state = GPIO_PIN_RESET; // Mặc định an toàn là OFF (00)
 
-    // Bảng giải mã 2-bit (A, B) theo kết quả thực tế:
-    // 00: RED | 01: OFF | 10: AMBER | 11: GREEN
+    // Bảng giải mã 2-bit (A, B) chuẩn trên mạch ACLAB_HCMUT Traffic Light Module:
+    // 00: OFF | 01: YEL (AMBER) | 10: GRE (GREEN) | 11: RED
     switch (color) {
-        case RED:
+        case OFF:
             pinA_state = GPIO_PIN_RESET;
             pinB_state = GPIO_PIN_RESET;
             break;
-        case OFF:
+        case AMBER:
             pinA_state = GPIO_PIN_RESET;
             pinB_state = GPIO_PIN_SET;
             break;
-        case AMBER:
+        case GREEN:
             pinA_state = GPIO_PIN_SET;
             pinB_state = GPIO_PIN_RESET;
             break;
-        case GREEN:
+        case RED:
             pinA_state = GPIO_PIN_SET;
             pinB_state = GPIO_PIN_SET;
             break;
         default:
             pinA_state = GPIO_PIN_RESET;
-            pinB_state = GPIO_PIN_SET; // OFF
+            pinB_state = GPIO_PIN_RESET; // OFF
             break;
     }
 

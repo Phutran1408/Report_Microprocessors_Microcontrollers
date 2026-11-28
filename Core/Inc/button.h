@@ -16,13 +16,13 @@
 #define LONG_PRESS_TIME         100     // 100 * 10ms = 1000ms (1 giây)
 #define REPEAT_PRESS_TIME       20      // 20 * 10ms = 200ms (tốc độ lặp khi giữ lì nút)
 
-// Định danh các nút để gọi cho dễ đọc trong FSM
+// Định danh các nút theo 2 module 2-nút-nhấn (Board 1: D7-D8 | Board 2: D9-D10)
 typedef enum {
-    BTN_1 = 0,      // D7: Chuyển chế độ / Chọn thông số
-    BTN_2 = 1,      // D8: Đổi đèn tuyến 1 / Tăng (+1s)
-    BTN_3 = 2,      // D9: Đổi đèn tuyến 2 / Giảm (-1s)
-    BTN_4 = 3,      // D10: Thoát về Auto / Xác nhận lưu
-    BTN_USER = 4    // PC13: Reset mềm / Chức năng phụ
+    BTN_1 = 0,      // D7  (Board 1 - Trái): Chuyển chế độ (Auto->Manual->Tuning) / Chọn pha chỉnh
+    BTN_2 = 1,      // D8  (Board 1 - Phải): Xác nhận Lưu (Tuning) / Thoát về Auto (Manual)
+    BTN_3 = 2,      // D9  (Board 2 - Trái): Giảm (-1s) trong Tuning / Bật Xanh Tuyến 1 trong Manual
+    BTN_4 = 3,      // D10 (Board 2 - Phải): Tăng (+1s) trong Tuning / Bật Xanh Tuyến 2 trong Manual
+    BTN_USER = 4    // PC13 (Nút xanh trên Nucleo): Chuyển nhanh Mode / Hủy chỉnh sửa
 } ButtonIndex_t;
 
 // Các hàm API cung cấp cho tầng FSM

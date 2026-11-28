@@ -93,7 +93,45 @@ void HAL_I2C_MspInit(I2C_HandleTypeDef* hi2c)
   if(hi2c->Instance==I2C1)
   {
   /* USER CODE BEGIN I2C1_MspInit 0 */
+    /*
+     * STM32F103xB Errata 2.14.7 Workaround & 9-Clock I2C Bus Recovery:
+     * 1. Pulse SCL (PB8) 9 times in Open-Drain Output mode to release any slave
+     *    holding SDA (PB9) low after an asynchronous MCU reset.
+     * 2. Enable AFIO remap and I2C1 peripheral clock BEFORE configuring PB8/PB9
+     *    as AF_OD, then force/release I2C1 reset in USER CODE 1 so SR2.BUSY
+     *    cannot latch permanently.
+     */
+    __HAL_RCC_GPIOB_CLK_ENABLE();
+    __HAL_RCC_AFIO_CLK_ENABLE();
 
+    GPIO_InitStruct.Pin = GPIO_PIN_8 | GPIO_PIN_9;
+    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;
+    GPIO_InitStruct.Pull = GPIO_PULLUP;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8 | GPIO_PIN_9, GPIO_PIN_SET);
+    HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+    for (uint8_t pulse = 0; pulse < 9U; pulse++)
+    {
+      if (HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_9) == GPIO_PIN_SET)
+      {
+        break;
+      }
+      HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_RESET);
+      for (volatile uint32_t d = 0; d < 80U; d++) { __NOP(); }
+      HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_SET);
+      for (volatile uint32_t d = 0; d < 80U; d++) { __NOP(); }
+    }
+    /* Generate STOP condition: SDA low -> SCL high -> SDA high */
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_9, GPIO_PIN_RESET);
+    for (volatile uint32_t d = 0; d < 80U; d++) { __NOP(); }
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_SET);
+    for (volatile uint32_t d = 0; d < 80U; d++) { __NOP(); }
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_9, GPIO_PIN_SET);
+    for (volatile uint32_t d = 0; d < 80U; d++) { __NOP(); }
+
+    __HAL_AFIO_REMAP_I2C1_ENABLE();
+    __HAL_RCC_I2C1_CLK_ENABLE();
   /* USER CODE END I2C1_MspInit 0 */
 
     __HAL_RCC_GPIOB_CLK_ENABLE();
@@ -116,7 +154,13 @@ void HAL_I2C_MspInit(I2C_HandleTypeDef* hi2c)
     HAL_NVIC_SetPriority(I2C1_ER_IRQn, 0, 0);
     HAL_NVIC_EnableIRQ(I2C1_ER_IRQn);
   /* USER CODE BEGIN I2C1_MspInit 1 */
+    __HAL_RCC_I2C1_FORCE_RESET();
+    for (volatile uint32_t d = 0; d < 200U; d++) { __NOP(); }
+    __HAL_RCC_I2C1_RELEASE_RESET();
 
+    /* Lower I2C IRQ priority below SysTick (0) so HAL timeouts never deadlock */
+    HAL_NVIC_SetPriority(I2C1_EV_IRQn, 2, 0);
+    HAL_NVIC_SetPriority(I2C1_ER_IRQn, 2, 0);
   /* USER CODE END I2C1_MspInit 1 */
   }
 
@@ -175,7 +219,8 @@ void HAL_TIM_Base_MspInit(TIM_HandleTypeDef* htim_base)
     HAL_NVIC_SetPriority(TIM2_IRQn, 0, 0);
     HAL_NVIC_EnableIRQ(TIM2_IRQn);
   /* USER CODE BEGIN TIM2_MspInit 1 */
-
+    /* Keep TIM2 interrupt below SysTick (0) so HAL tick always advances */
+    HAL_NVIC_SetPriority(TIM2_IRQn, 1, 0);
   /* USER CODE END TIM2_MspInit 1 */
   }
 

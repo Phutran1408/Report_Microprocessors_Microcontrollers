@@ -26,6 +26,9 @@ static uint8_t KeyReg2[NUM_BUTTONS];
 // Thanh ghi lưu trạng thái ổn định trước đó để bắt sườn nhấn
 static uint8_t KeyReg3[NUM_BUTTONS];
 
+// Trạng thái nghỉ thực tế lúc khởi động của từng chân (tự động thích ứng Active-LOW & Active-HIGH)
+static uint8_t button_idle_state[NUM_BUTTONS];
+
 // Bộ đếm thời gian nhấn giữ và các cờ sự kiện
 static uint16_t press_timer[NUM_BUTTONS];
 static uint8_t flag_pressed[NUM_BUTTONS];
@@ -36,10 +39,13 @@ static uint8_t flag_long_pressed[NUM_BUTTONS];
  */
 void button_init(void) {
     for (uint8_t i = 0; i < NUM_BUTTONS; i++) {
-        KeyReg0[i] = BUTTON_RELEASED_STATE;
-        KeyReg1[i] = BUTTON_RELEASED_STATE;
-        KeyReg2[i] = BUTTON_RELEASED_STATE;
-        KeyReg3[i] = BUTTON_RELEASED_STATE;
+        uint8_t idle = (uint8_t)HAL_GPIO_ReadPin(button_ports[i], button_pins[i]);
+        button_idle_state[i] = idle;
+
+        KeyReg0[i] = idle;
+        KeyReg1[i] = idle;
+        KeyReg2[i] = idle;
+        KeyReg3[i] = idle;
         
         press_timer[i] = 0;
         flag_pressed[i] = 0;
@@ -55,16 +61,17 @@ void button_reading(void) {
         // Dịch chuyển dữ liệu qua 3 tầng lọc
         KeyReg0[i] = KeyReg1[i];
         KeyReg1[i] = KeyReg2[i];
-        KeyReg2[i] = HAL_GPIO_ReadPin(button_ports[i], button_pins[i]);
+        KeyReg2[i] = (uint8_t)HAL_GPIO_ReadPin(button_ports[i], button_pins[i]);
 
         // Chỉ xử lý khi 3 lần đọc liên tiếp (30ms) cho kết quả giống nhau (đã hết rung)
         if ((KeyReg0[i] == KeyReg1[i]) && (KeyReg1[i] == KeyReg2[i])) {
-            
+            uint8_t is_active = (KeyReg2[i] != button_idle_state[i]) ? 1U : 0U;
+
             // Trường hợp 1: Trạng thái nút vừa thay đổi so với trạng thái ổn định trước đó
             if (KeyReg3[i] != KeyReg2[i]) {
                 KeyReg3[i] = KeyReg2[i];
 
-                if (KeyReg2[i] == BUTTON_PRESSED_STATE) {
+                if (is_active) {
                     // Phát hiện sườn nhấn xuống -> Bật cờ nhấn thường và reset bộ đếm giữ
                     flag_pressed[i] = 1;
                     press_timer[i] = LONG_PRESS_TIME;
@@ -75,7 +82,7 @@ void button_reading(void) {
             } 
             // Trường hợp 2: Nút vẫn đang được giữ nguyên trạng thái
             else {
-                if (KeyReg2[i] == BUTTON_PRESSED_STATE) {
+                if (is_active) {
                     if (press_timer[i] > 0) {
                         press_timer[i]--;
                         if (press_timer[i] == 0) {
