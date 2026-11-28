@@ -83,12 +83,20 @@ void auto_mode_reset_cycle(void)
 {
     /*
      * Smooth re-entry (Section 2.3.1):
-     * If returning from Manual where Road 1 was already GREEN,
-     * resume at AUTO_GREEN1_RED2 to avoid abrupt color change.
+     * Resume at the exact legal phase held in Manual Mode (or start at
+     * AUTO_RED1_GREEN2 when returning from Tuning Mode / boot).
      */
-    if (g_road1_color == GREEN && g_road2_color == RED)
+    if (g_road1_color == RED && g_road2_color == AMBER)
+    {
+        auto_enter_phase(AUTO_RED1_AMBER2);
+    }
+    else if (g_road1_color == GREEN && g_road2_color == RED)
     {
         auto_enter_phase(AUTO_GREEN1_RED2);
+    }
+    else if (g_road1_color == AMBER && g_road2_color == RED)
+    {
+        auto_enter_phase(AUTO_AMBER1_RED2);
     }
     else
     {

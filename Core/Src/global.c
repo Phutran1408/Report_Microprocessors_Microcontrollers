@@ -65,8 +65,8 @@ void global_init(void)
 
 void lcd_display_update_task(void)
 {
-    /* In Manual or Tuning modes, fsm_manual / fsm_tuning own the LCD screen */
-    if (status >= MAN_INIT || g_system_mode != MODE_AUTO)
+    /* In Tuning mode, fsm_tuning owns both LCD rows */
+    if (status >= TUNING_INIT || g_system_mode == MODE_TUNING)
     {
         prev_row0[0] = '\0';
         prev_row1[0] = '\0';
@@ -81,12 +81,21 @@ void lcd_display_update_task(void)
     char line0[17];
     char line1[17];
 
-    /* Row 0 (16 chars): AUTO & Per-Road Color + Countdown */
-    (void)snprintf(line0, sizeof(line0), "AUTO %c1:%02u %c2:%02u",
-                   color_to_char(g_road1_color),
-                   (unsigned int)(g_road1_countdown % 100U),
-                   color_to_char(g_road2_color),
-                   (unsigned int)(g_road2_countdown % 100U));
+    /* Row 0 (16 chars): AUTO countdowns OR MANUAL active road colors */
+    if (g_system_mode == MODE_MANUAL || (status >= MAN_INIT && status <= MAN_AMBER1_RED2))
+    {
+        (void)snprintf(line0, sizeof(line0), "MANU [R1:%c R2:%c]",
+                       color_to_char(g_road1_color),
+                       color_to_char(g_road2_color));
+    }
+    else
+    {
+        (void)snprintf(line0, sizeof(line0), "AUTO %c1:%02u %c2:%02u",
+                       color_to_char(g_road1_color),
+                       (unsigned int)(g_road1_countdown % 100U),
+                       color_to_char(g_road2_color),
+                       (unsigned int)(g_road2_countdown % 100U));
+    }
 
     /* Row 1 (16 chars): DHT20 Temperature & Humidity */
     const DHT20_Data_t *env = DHT20_GetLatestData();
@@ -95,26 +104,36 @@ void lcd_display_update_task(void)
         int32_t temp_x10 = (env->temperature >= 0.0f)
                          ? (int32_t)(env->temperature * 10.0f + 0.5f)
                          : (int32_t)(env->temperature * 10.0f - 0.5f);
-        uint32_t hum_int = (uint32_t)(env->humidity + 0.5f);
-        if (hum_int > 100U) hum_int = 100U;
+        uint32_t hum_x10 = (uint32_t)(env->humidity * 10.0f + 0.5f);
+        if (hum_x10 > 1000U) hum_x10 = 1000U;
 
         uint32_t abs_tx10 = (uint32_t)((temp_x10 < 0) ? -temp_x10 : temp_x10);
         uint32_t t_int = abs_tx10 / 10U;
         uint32_t t_dec = abs_tx10 % 10U;
+        uint32_t h_int = hum_x10 / 10U;
+        uint32_t h_dec = hum_x10 % 10U;
 
         if (temp_x10 < 0)
         {
-            (void)snprintf(line1, sizeof(line1), "T:-%02lu.%01luC H:%02lu%%  ",
+            (void)snprintf(line1, sizeof(line1), "T:-%02lu.%01luC H:%02lu.%01lu%%",
                            (unsigned long)(t_int % 100U),
                            (unsigned long)t_dec,
-                           (unsigned long)hum_int);
+                           (unsigned long)(h_int % 100U),
+                           (unsigned long)h_dec);
+        }
+        else if (h_int >= 100U)
+        {
+            (void)snprintf(line1, sizeof(line1), "T:%02lu.%01luC H:100.0%%",
+                           (unsigned long)(t_int % 100U),
+                           (unsigned long)t_dec);
         }
         else
         {
-            (void)snprintf(line1, sizeof(line1), "T:%02lu.%01luC  H:%02lu%%  ",
+            (void)snprintf(line1, sizeof(line1), "T:%02lu.%01luC  H:%02lu.%01lu%%",
                            (unsigned long)(t_int % 100U),
                            (unsigned long)t_dec,
-                           (unsigned long)hum_int);
+                           (unsigned long)h_int,
+                           (unsigned long)h_dec);
         }
     }
     else if (env != NULL && env->last_status == DHT20_ERR_NOT_FOUND)

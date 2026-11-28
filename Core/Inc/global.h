@@ -43,10 +43,10 @@ extern "C" {
 #define AUTO_AMBER1_RED2       5
 
 #define MAN_INIT               20
-#define MAN_GREEN1_RED2        21
-#define MAN_AMBER1_RED2        22
-#define MAN_RED1_GREEN2        23
-#define MAN_RED1_AMBER2        24
+#define MAN_RED1_GREEN2        21
+#define MAN_RED1_AMBER2        22
+#define MAN_GREEN1_RED2        23
+#define MAN_AMBER1_RED2        24
 
 #define TUNING_INIT            30
 #define TUNING_MODE_ACTIVE     31

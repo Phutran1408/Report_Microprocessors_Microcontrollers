@@ -16,7 +16,7 @@ void setTimer(uint8_t index, uint32_t duration_ms) {
     timer_counter[index] = duration_ms / TIMER_CYCLE;
     timer_flag[index] = 0;
 
-    // Nếu duration_ms = 0 thì bật cờ ngay lập tức
+    /* Raise flag immediately if requested duration is less than one tick */
     if (timer_counter[index] == 0) {
         timer_flag[index] = 1;
     }
@@ -32,5 +32,3 @@ void timerRun(void) {
         }
     }
 }
-
-
