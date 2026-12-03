@@ -42,7 +42,7 @@ Report_Microprocessors_Microcontrollers/
 │   └── Startup/
 │       └── startup_stm32f103rbtx.s # Cortex-M3 vector table & startup routine
 ├── Drivers/                        # STMicroelectronics CMSIS & STM32F1xx HAL Drivers
-├── Repor_MCU.ioc                   # STM32CubeMX hardware configuration file
+├── Report_Microprocessors_Microcontrollers.ioc                   # STM32CubeMX hardware configuration file
 ├── STM32F103RBTX_FLASH.ld          # Flash & SRAM linker script for STM32F103RBTx
 └── README.md                       # Build, flash, wiring, and operation guide
 ```
